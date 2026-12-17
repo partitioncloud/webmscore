@@ -210,6 +210,17 @@ static void loadFonts() {
     }
 
     LOGI() << "Fonts loaded: " << totalCount - missedCount << "/" << totalCount;
+
+    // Without fontconfig, Qt falls back on the loaded fonts in alphabetical order: a character
+    // missing from the requested font (e.g. letters in "Bravura Text" lyrics, or any text whose
+    // font is not loaded) is taken from Campania, whose contextual alternates turn "o" and "h"
+    // into "°" and "♮" (Roman numeral analysis). Use Edwin, the default text font, instead.
+    // Bravura and Bravura Text stay first (they were already the first two alphabetically),
+    // so music symbols (♭ ♮ ♯ 𝄪 𝄫…) keep falling back to Bravura's glyphs.
+    // Script_Common also covers Latin.
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Common, {
+        QStringLiteral("Bravura"), QStringLiteral("Bravura Text"), QStringLiteral("Edwin")
+    });
 }
 
 /**
