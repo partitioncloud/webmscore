@@ -1441,7 +1441,20 @@ void PlaybackController::setupSequenceTracks()
         }
     };
 
-    for (const InstrumentTrackId& trackId : trackIdSet) {
+    // Add track in the right order, so that the engine lists them in this order too.
+    InstrumentTrackIdList orderedTrackIds;
+    for (const Part* part : masterNotationParts()->partList()) {
+        for (const InstrumentTrackId& trackId : part->instrumentTrackIdList()) {
+            if (trackIdSet.erase(trackId)) {
+                orderedTrackIds.push_back(trackId);
+            }
+        }
+    }
+
+    // The tracks which don't belong to a part (e.g. the metronome)
+    orderedTrackIds.insert(orderedTrackIds.end(), trackIdSet.begin(), trackIdSet.end());
+
+    for (const InstrumentTrackId& trackId : orderedTrackIds) {
         addTrack(trackId, onAddFinished);
     }
 
