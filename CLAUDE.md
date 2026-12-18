@@ -173,6 +173,11 @@ Writing tests (`web-example/test/helpers.js` has the shared loaders/parsers):
 * **emscripten link flags age badly**: `EXTRA_EXPORTED_RUNTIME_METHODS` is gone (`_malloc`/
   `_free` belong in `EXPORTED_FUNCTIONS`), heap views such as `HEAPU8` must be exported
   explicitly, and valueless settings (`-s ASYNCIFY_IMPORTS`) are now errors.
+* **Font fallback is alphabetical.** Without fontconfig, a character missing from the requested
+  font comes from the first loaded font (sorted by family name) that has it. `loadFonts()`
+  (`web/main.cpp`) puts `Bravura, Bravura Text, Edwin` in front, so letters no longer come from
+  Campania (which draws "o"/"h" as "°"/"♮") while symbols keep Bravura's glyphs.
+  `web-example/test/fonts.test.js` checks both.
 * **Qt on wasm expects browser globals**: its event dispatcher calls `window.setTimeout` /
   `clearTimeout`, so the Node/worker shim in `web-public/src/utils.js` must provide them.
 
