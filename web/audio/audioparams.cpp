@@ -7,6 +7,7 @@
 
 #include "audio/engine/internal/engineplayback.h"
 #include "context/iglobalcontext.h"
+#include "engraving/dom/part.h"
 #include "notation/imasternotation.h"
 #include "notation/inotationsolomutestate.h"
 #include "playback/iplaybackcontroller.h"
@@ -70,6 +71,34 @@ static Ret patchOutputParamsFromJson(const QJsonObject& patch, audio::AudioOutpu
 
 namespace MainAudio {
 
+/**
+ * Name of an instrument track as displayed in the score (the long name of its part), unlike the track
+ * name, which is the name of the part in the mixer. Other tracks (metronome, aux, chord symbols...)
+ * are only known by their track name.
+ */
+static QString trackDisplayName(audio::TrackId trackId, const QString& trackName) {
+    const auto playbackController = modularity::ioc()->resolve<mu::playback::IPlaybackController>("");
+    const auto globalContext = modularity::ioc()->resolve<mu::context::IGlobalContext>("");
+    const auto masterNotation = globalContext ? globalContext->currentMasterNotation() : nullptr;
+    if (!playbackController || !masterNotation) {
+        return trackName;
+    }
+
+    for (const auto& [instrumentTrackId, id] : playbackController->instrumentTrackIdMap()) {
+        if (id != trackId) {
+            continue;
+        }
+
+        const mu::engraving::Part* part = masterNotation->parts()->part(instrumentTrackId.partId);
+        const bool isPrimaryInstrument = part && instrumentTrackId.instrumentId == part->instrument()->id()
+                                         && !masterNotation->playback()->isChordSymbolsTrack(instrumentTrackId);
+        const QString longName = isPrimaryInstrument ? part->longName().toQString() : QString();
+        return longName.isEmpty() ? trackName : longName;
+    }
+
+    return trackName;
+}
+
 // `score` is the current score, see `makeCurrent()` in main.cpp
 Ret getOutputParams(MainScore score) {
     (void)score;
@@ -101,6 +130,7 @@ Ret getOutputParams(MainScore score) {
         QJsonObject trackObj = toQJsonObject(trackParams.val);
         trackObj.insert(QStringLiteral("trackId"), trackId);
         trackObj.insert(QStringLiteral("trackName"), trackName);
+        trackObj.insert(QStringLiteral("displayName"), trackDisplayName(trackId, trackName));
         tracks.append(trackObj);
     }
     root.insert(QStringLiteral("tracks"), tracks);

@@ -33,6 +33,15 @@ describe('audio output params', () => {
         }
     })
 
+    it('every track has a display name', async () => {
+        const { tracks } = await score.getAudioOutputParams()
+        for (const track of tracks) {
+            assert.ok(track.displayName, track.trackName)
+        }
+        const metronome = tracks.find(t => t.trackName === 'Metronome')
+        assert.equal(metronome.displayName, 'Metronome')
+    })
+
     it('muting every instrument silences the output', async () => {
         const { tracks } = await score.getAudioOutputParams()
         const instruments = tracks.filter(t => !t.muted && !/^(Metronome|Aux)/.test(t.trackName))

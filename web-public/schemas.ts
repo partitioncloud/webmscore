@@ -266,6 +266,13 @@ export interface AudioOutputParams {
 
 export interface TrackAudioOutputParams extends AudioOutputParams {
     trackId: number;
+    /** Name of the track in the mixer (the name of the part) */
+    trackName: string;
+    /**
+     * Name of the track as displayed in the score (the long name of the part).
+     * Same as `trackName` for the tracks which have no such name (metronome, aux...).
+     */
+    displayName: string;
 }
 
 export interface AudioOutputParamsSnapshot {
